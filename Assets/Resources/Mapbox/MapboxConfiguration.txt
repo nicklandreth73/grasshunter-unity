@@ -1,0 +1,1 @@
+{"AccessToken":"pk.eyJ1Ijoibmlja2xhbmRyZXRoNzMiLCJhIjoiY21jNzBvODlrMTgzbTJscHR0NWpmMmdsbyJ9.JFpEJJ0D4q564FTnIPJQyg","MemoryCacheSize":500,"FileCacheSize":25000,"DefaultTimeout":30,"AutoRefreshCache":false}

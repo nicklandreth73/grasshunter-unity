@@ -1,5 +1,5 @@
 using UnityEngine;
-using DG.Tweening;
+using System.Collections;
 
 namespace GrassHunter.Core
 {
@@ -25,6 +25,8 @@ namespace GrassHunter.Core
         [SerializeField] private AudioClip explorationMusic;
         [SerializeField] private AudioClip combatMusic;
         [SerializeField] private AudioClip farmingMusic;
+
+        private Coroutine fadeCoroutine;
 
         private void Awake()
         {
@@ -71,23 +73,42 @@ namespace GrassHunter.Core
         {
             if (clip == null) return;
 
+            if (fadeCoroutine != null)
+                StopCoroutine(fadeCoroutine);
+
+            fadeCoroutine = StartCoroutine(CrossfadeMusic(clip, fadeDuration));
+        }
+
+        private IEnumerator CrossfadeMusic(AudioClip newClip, float duration)
+        {
+            // Fade out current music
             if (musicSource.isPlaying)
             {
-                // Crossfade to new music
-                musicSource.DOFade(0f, fadeDuration).OnComplete(() =>
+                float startVolume = musicSource.volume;
+                float elapsed = 0f;
+
+                while (elapsed < duration)
                 {
-                    musicSource.clip = clip;
-                    musicSource.Play();
-                    musicSource.DOFade(musicVolume, fadeDuration);
-                });
+                    elapsed += Time.deltaTime;
+                    musicSource.volume = Mathf.Lerp(startVolume, 0f, elapsed / duration);
+                    yield return null;
+                }
             }
-            else
+
+            // Switch clip and fade in
+            musicSource.clip = newClip;
+            musicSource.volume = 0f;
+            musicSource.Play();
+
+            float fadeInElapsed = 0f;
+            while (fadeInElapsed < duration)
             {
-                musicSource.clip = clip;
-                musicSource.volume = 0f;
-                musicSource.Play();
-                musicSource.DOFade(musicVolume, fadeDuration);
+                fadeInElapsed += Time.deltaTime;
+                musicSource.volume = Mathf.Lerp(0f, musicVolume, fadeInElapsed / duration);
+                yield return null;
             }
+
+            musicSource.volume = musicVolume;
         }
 
         public void PlayMenuMusic() => PlayMusic(menuMusic);
@@ -97,10 +118,26 @@ namespace GrassHunter.Core
 
         public void StopMusic(float fadeDuration = 1f)
         {
-            musicSource.DOFade(0f, fadeDuration).OnComplete(() =>
+            if (fadeCoroutine != null)
+                StopCoroutine(fadeCoroutine);
+
+            fadeCoroutine = StartCoroutine(FadeOutAndStop(fadeDuration));
+        }
+
+        private IEnumerator FadeOutAndStop(float duration)
+        {
+            float startVolume = musicSource.volume;
+            float elapsed = 0f;
+
+            while (elapsed < duration)
             {
-                musicSource.Stop();
-            });
+                elapsed += Time.deltaTime;
+                musicSource.volume = Mathf.Lerp(startVolume, 0f, elapsed / duration);
+                yield return null;
+            }
+
+            musicSource.Stop();
+            musicSource.volume = musicVolume;
         }
 
         public void PlaySfx(AudioClip clip)
